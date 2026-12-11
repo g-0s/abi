@@ -1,13 +1,14 @@
 use crate::cap::{CapId, CapRights, CAP_NONE};
 
-pub const SYSCALL_COUNT: usize = 14;
+pub const SYSCALL_COUNT: usize = 18;
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SyscallNum {
     Yield = 0, ClockNow = 1, IpcCall = 2, IpcReplyRecv = 3, Notify = 4, Wait = 5,
     CapDerive = 6, CapRevoke = 7, MemMap = 8, MemUnmap = 9, MemDmaAddr = 10,
-    SpaceCreate = 11, ThreadCreate = 12, ThreadCtrl = 13, EarlySerial = 0xFF,
+    SpaceCreate = 11, ThreadCreate = 12, ThreadCtrl = 13,
+    IommuCtrl = 14, VmEnter = 15, RestrictedEnter = 16, WaitMany = 17, EarlySerial = 0xFF,
 }
 
 impl SyscallNum {
@@ -16,10 +17,10 @@ impl SyscallNum {
             0 => Some(Self::Yield), 1 => Some(Self::ClockNow), 2 => Some(Self::IpcCall),
             3 => Some(Self::IpcReplyRecv), 4 => Some(Self::Notify), 5 => Some(Self::Wait),
             6 => Some(Self::CapDerive), 7 => Some(Self::CapRevoke), 8 => Some(Self::MemMap),
-            9 => Some(Self::MemUnmap), 10 => Some(Self::MemDmaAddr),
-            11 => Some(Self::SpaceCreate), 12 => Some(Self::ThreadCreate),
-            13 => Some(Self::ThreadCtrl), 0xFF => Some(Self::EarlySerial),
-            _ => None,
+            9 => Some(Self::MemUnmap), 10 => Some(Self::MemDmaAddr), 11 => Some(Self::SpaceCreate),
+            12 => Some(Self::ThreadCreate), 13 => Some(Self::ThreadCtrl), 14 => Some(Self::IommuCtrl),
+            15 => Some(Self::VmEnter), 16 => Some(Self::RestrictedEnter), 17 => Some(Self::WaitMany),
+            0xFF => Some(Self::EarlySerial), _ => None,
         }
     }
 }
@@ -61,7 +62,7 @@ impl IpcMsg {
     }
 }
 
-/// Hardware/Simulator seam for invoking the 14 frozen g-0s syscalls.
+/// Hardware/Simulator seam for invoking the frozen g-0s syscalls.
 pub trait SyscallBackend {
     fn sys_yield(&self) -> Result<(), SysError>;
     fn sys_clock_now(&self) -> u64;

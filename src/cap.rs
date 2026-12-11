@@ -15,6 +15,8 @@ pub enum CapType {
     Notify = 5,
     Irq = 6,
     IoPort = 7,
+    Iommu = 8,
+    Vm = 9,
 }
 
 #[repr(transparent)]
