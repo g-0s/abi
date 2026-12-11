@@ -1,0 +1,10 @@
+[package]
+name = "g-0s-abi"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Frozen no_std ABI contract for g-0s (Good-OS)"
+
+[lib]
+name = "g_0s_abi"
+path = "src/lib.rs"
