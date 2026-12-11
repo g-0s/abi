@@ -59,7 +59,7 @@ pub struct FramebufferInfo {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BootInfo {
     pub magic: u64,
     pub abi_major: u16,
@@ -85,36 +85,13 @@ pub struct BootInfo {
 }
 
 impl BootInfo {
-    pub const fn empty(arch: u32) -> Self {
+    pub fn empty(arch: u32) -> Self {
         Self {
             magic: BOOT_MAGIC,
             abi_major: ABI_MAJOR,
             abi_minor: ABI_MINOR,
             arch,
-            boot_flags: 0,
-            watchdog_timeout_s: 0,
-            _reserved: 0,
-            hhdm_offset: 0,
-            mem_map_ptr: 0,
-            mem_map_len: 0,
-            hw_table_kind: 0,
-            hw_table_phys: 0,
-            framebuffer: FramebufferInfo {
-                phys_addr: 0,
-                width: 0,
-                height: 0,
-                stride: 0,
-                pixel_format: PixelFormat::Bgrx8 as u32,
-                _pad: 0,
-            },
-            init_bundle_phys: 0,
-            init_bundle_len: 0,
-            crash_log_phys: 0,
-            crash_log_len: 0,
-            _pad: 0,
-            boot_id: 0,
-            tsc_or_cntfrq_hz: 0,
-            entropy_seed: [0u8; 32],
+            ..Self::default()
         }
     }
 
@@ -127,7 +104,7 @@ impl BootInfo {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CrashLogHeader {
     pub magic: [u8; 8],
     pub boot_id: u64,
@@ -169,16 +146,10 @@ impl CrashLogHeader {
     }
 
     pub fn validate(&self, payload_area: &[u8]) -> bool {
-        if self.magic != CRASH_LOG_MAGIC {
-            return false;
-        }
-        if self.header_crc32 != self.compute_header_crc() {
-            return false;
-        }
         let len = self.write_offset as usize;
-        if len > payload_area.len() {
-            return false;
-        }
-        crc32c(&payload_area[..len]) == self.payload_crc32
+        self.magic == CRASH_LOG_MAGIC
+            && self.header_crc32 == self.compute_header_crc()
+            && len <= payload_area.len()
+            && crc32c(&payload_area[..len]) == self.payload_crc32
     }
 }

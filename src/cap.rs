@@ -39,23 +39,18 @@ impl CapRights {
     pub const fn bits(self) -> u32 {
         self.0
     }
-
     pub const fn union(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
-
     pub const fn intersect(self, other: Self) -> Self {
         Self(self.0 & other.0)
     }
-
     pub const fn contains(self, other: Self) -> bool {
         (self.0 & other.0) == other.0
     }
-
     pub const fn is_subset_of(self, superset: Self) -> bool {
         (self.0 & !superset.0) == 0
     }
-
     pub const fn violates_wx(self) -> bool {
         let wx = Self::WRITE.0 | Self::EXEC.0;
         (self.0 & wx) == wx

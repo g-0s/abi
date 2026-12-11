@@ -43,7 +43,6 @@ impl RingHeader {
     }
 }
 
-/// Safe bounded view over a shared-memory SPSC ring buffer.
 pub struct RingView<'a> {
     pub header: &'a RingHeader,
     pub slots: &'a mut [u8],
@@ -62,16 +61,16 @@ impl<'a> RingView<'a> {
     }
 
     pub fn len(&self) -> u32 {
-        let head = self.header.head.load(Ordering::Acquire);
-        let tail = self.header.tail.load(Ordering::Acquire);
-        head.wrapping_sub(tail)
+        self.header
+            .head
+            .load(Ordering::Acquire)
+            .wrapping_sub(self.header.tail.load(Ordering::Acquire))
     }
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
-    /// Push one slot; returns `Ok(was_empty)` so caller only invokes `sys_notify` on empty transitions.
     pub fn push(&mut self, data: &[u8]) -> Result<bool, RingError> {
         let slot_size = self.header.slot_size as usize;
         if data.len() > slot_size {
@@ -83,8 +82,7 @@ impl<'a> RingView<'a> {
         if used >= self.header.capacity {
             return Err(RingError::Full);
         }
-        let idx = (head & (self.header.capacity - 1)) as usize;
-        let start = idx * slot_size;
+        let start = ((head & (self.header.capacity - 1)) as usize) * slot_size;
         self.slots[start..start + data.len()].copy_from_slice(data);
         if data.len() < slot_size {
             self.slots[start + data.len()..start + slot_size].fill(0);
@@ -95,7 +93,6 @@ impl<'a> RingView<'a> {
         Ok(used == 0)
     }
 
-    /// Pop one slot; returns `Some((bytes_copied, was_full))`.
     pub fn pop(&mut self, out: &mut [u8]) -> Option<(usize, bool)> {
         let slot_size = self.header.slot_size as usize;
         let tail = self.header.tail.load(Ordering::Relaxed);
@@ -104,13 +101,8 @@ impl<'a> RingView<'a> {
         if used == 0 {
             return None;
         }
-        let idx = (tail & (self.header.capacity - 1)) as usize;
-        let start = idx * slot_size;
-        let copy_len = if out.len() < slot_size {
-            out.len()
-        } else {
-            slot_size
-        };
+        let start = ((tail & (self.header.capacity - 1)) as usize) * slot_size;
+        let copy_len = out.len().min(slot_size);
         out[..copy_len].copy_from_slice(&self.slots[start..start + copy_len]);
         self.header
             .tail
