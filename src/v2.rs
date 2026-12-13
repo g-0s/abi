@@ -23,6 +23,25 @@ impl VmExitReason {
     }
 }
 
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VmCtrlOp { Create = 0, MapStage2 = 1, UnmapStage2 = 2, Enter = 3 }
+
+impl VmCtrlOp {
+    pub const fn from_u32(v: u32) -> Option<Self> {
+        match v {
+            0 => Some(Self::Create), 1 => Some(Self::MapStage2),
+            2 => Some(Self::UnmapStage2), 3 => Some(Self::Enter), _ => None,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VmMemRegion {
+    pub vm_cap: CapId, pub mem_cap: CapId, pub gpa: u64, pub len: u64, pub rights: CapRights, pub _pad: u32,
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VmExitInfo {
@@ -45,7 +64,7 @@ impl RestrictedReason {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RestrictedState {
-    pub pc: u64, pub sp: u64, pub flags: u64, pub regs: [u64; 16], pub trap_code: u64, pub trap_addr: u64,
+    pub pc: u64, pub sp: u64, pub flags: u64, pub regs: [u64; 16], pub trap_code: u64, pub trap_addr: u64, pub tls: u64,
 }
 
 #[repr(C)]

@@ -18,7 +18,7 @@ pub use syscall::*;
 pub use v2::*;
 
 pub const ABI_MAJOR: u16 = 0;
-pub const ABI_MINOR: u16 = 2;
+pub const ABI_MINOR: u16 = 3;
 pub const ABI_SCHEMA_HASH: u64 = compute_abi_schema_hash();
 
 const fn fnv1a_update(mut hash: u64, bytes: &[u8]) -> u64 {
@@ -34,7 +34,7 @@ const fn hash_u64(h: u64, v: u64) -> u64 { fnv1a_update(h, &v.to_le_bytes()) }
 
 const fn compute_abi_schema_hash() -> u64 {
     let mut h: u64 = 0xCBF2_9CE4_8422_2325;
-    h = fnv1a_update(h, b"g-0s-abi-v0.2");
+    h = fnv1a_update(h, b"g-0s-abi-v0.3");
     h = fnv1a_update(h, &ABI_MAJOR.to_le_bytes());
     h = fnv1a_update(h, &ABI_MINOR.to_le_bytes());
     h = hash_u64(h, core::mem::size_of::<BootInfo>() as u64);
@@ -50,8 +50,10 @@ const fn compute_abi_schema_hash() -> u64 {
     h = hash_u64(h, SyscallNum::RestrictedEnter as u64);
     h = hash_u64(h, SyscallNum::WaitMany as u64);
     h = hash_u64(h, VmExitReason::Fault as u64);
+    h = hash_u64(h, VmCtrlOp::Enter as u64);
     h = hash_u64(h, RestrictedReason::IoFault as u64);
     h = hash_u64(h, core::mem::size_of::<IommuMapReq>() as u64);
+    h = hash_u64(h, core::mem::size_of::<VmMemRegion>() as u64);
     h = hash_u64(h, core::mem::size_of::<VmExitInfo>() as u64);
     h = hash_u64(h, core::mem::size_of::<RestrictedState>() as u64);
     h = hash_u64(h, core::mem::size_of::<WaitItem>() as u64);
@@ -102,7 +104,7 @@ mod tests {
     #[test]
     fn v2_abi_version_and_caps() {
         assert_eq!(ABI_MAJOR, 0);
-        assert_eq!(ABI_MINOR, 2);
+        assert_eq!(ABI_MINOR, 3);
         assert_ne!(ABI_SCHEMA_HASH, 0);
         assert_eq!(CapType::Iommu as u8, 8);
         assert_eq!(CapType::Vm as u8, 9);
@@ -124,12 +126,18 @@ mod tests {
     #[test]
     fn v2_wire_struct_layouts() {
         assert_eq!(size_of::<IommuMapReq>(), 32);
+        assert_eq!(size_of::<VmMemRegion>(), 32);
         assert_eq!(size_of::<VmExitInfo>(), 32);
-        assert_eq!(size_of::<RestrictedState>(), 168);
+        assert_eq!(size_of::<RestrictedState>(), 176);
         assert_eq!(size_of::<WaitItem>(), 16);
         assert_eq!(size_of::<GpuBufDesc>(), 32);
         assert_eq!(VmExitReason::from_u32(2), VmExitReason::MmioWrite);
         assert_eq!(VmExitReason::from_u32(99), VmExitReason::Unknown);
+        assert_eq!(VmCtrlOp::from_u32(0), Some(VmCtrlOp::Create));
+        assert_eq!(VmCtrlOp::from_u32(1), Some(VmCtrlOp::MapStage2));
+        assert_eq!(VmCtrlOp::from_u32(2), Some(VmCtrlOp::UnmapStage2));
+        assert_eq!(VmCtrlOp::from_u32(3), Some(VmCtrlOp::Enter));
+        assert_eq!(VmCtrlOp::from_u32(4), None);
         assert_eq!(RestrictedReason::from_u32(0), Some(RestrictedReason::Syscall));
         assert_eq!(RestrictedReason::from_u32(4), None);
     }
